@@ -468,12 +468,16 @@
       "key": "US_FOMC_MINUTES_2026-12",
       "title": "美联储12月议息会议纪要",
       "category": "政策会议",
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "time": "03:00",
       "duration_min": 30,
-      "desc": "美联储发布12月FOMC会议纪要（决议后约三周）。关注委员对2027年降息幅度与通胀风险的分歧。日期为预计值。",
+      "desc": "美联储发布12月8–9日FOMC会议纪要；关注委员对通胀、就业与未来政策路径的分歧。官方日历确认北京时间12月31日03:00。",
       "impact": "美元、美债、全球风险偏好",
-      "source": "美联储会议纪要发布规则（决议后三周，预计 12/29 14:00 ET → 北京 12/30 03:00，以官方公告为准）"
+      "source": "美联储官方2026年12月日历：12月30日14:00 ET发布12月8–9日会议纪要。 北京时间 2026-12-31 03:00。 https://www.federalreserve.gov/newsevents/2026-december.htm",
+      "source_datetime": "2026-12-30T14:00",
+      "source_timezone": "America/New_York",
+      "date_certainty": "confirmed",
+      "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm"
     },
     {
       "key": "CONF_CEWC_2026",
@@ -1111,22 +1115,30 @@
       "title": "美国2月 CPI & 核心CPI",
       "category": "海外宏观",
       "date": "2027-03-10",
-      "time": "20:30",
+      "time": "21:30",
       "duration_min": 30,
-      "desc": "BLS 发布2月 CPI 与核心 CPI。3月14日起美国进入夏令时，08:30 EDT → 北京 20:30。",
+      "desc": "BLS发布2月CPI与核心CPI。3月10日仍为美国冬令时，08:30 EST对应北京时间21:30。",
       "impact": "通胀预期、美联储政策路径、美元、美债、黄金",
-      "source": "BLS 2027 年发布日程（Consumer Price Index, February 2027，2027/3/10 08:30 ET → 北京 20:30，夏令时 +12）"
+      "source": "BLS 2027年3月发布日程：2月CPI于3月10日08:30 ET。 北京时间 2027-03-10 21:30。 https://www.bls.gov/schedule/2027/03_sched_list.htm",
+      "source_datetime": "2027-03-10T08:30",
+      "source_timezone": "America/New_York",
+      "date_certainty": "confirmed",
+      "source_url": "https://www.bls.gov/schedule/2027/03_sched_list.htm"
     },
     {
       "key": "US_PPI_2027-02",
       "title": "美国2月 PPI",
       "category": "海外宏观",
       "date": "2027-03-12",
-      "time": "20:30",
+      "time": "21:30",
       "duration_min": 30,
-      "desc": "BLS 发布2月生产者价格指数（PPI）。美国已进入夏令时，08:30 EDT → 北京 20:30。",
+      "desc": "BLS发布2月生产者价格指数（PPI）。3月12日仍为美国冬令时，08:30 EST对应北京时间21:30。",
       "impact": "通胀链条、企业利润率、美债、美元",
-      "source": "BLS 2027 年发布日程（Producer Price Index, February 2027，2027/3/12 08:30 ET → 北京 20:30，夏令时 +12）"
+      "source": "BLS 2027年3月发布日程：2月PPI于3月12日08:30 ET。 北京时间 2027-03-12 21:30。 https://www.bls.gov/schedule/2027/03_sched_list.htm",
+      "source_datetime": "2027-03-12T08:30",
+      "source_timezone": "America/New_York",
+      "date_certainty": "confirmed",
+      "source_url": "https://www.bls.gov/schedule/2027/03_sched_list.htm"
     },
     {
       "key": "US_RETAIL_2027-02",

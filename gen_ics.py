@@ -16,9 +16,12 @@
 import json
 import os
 import sys
+import re
+from zoneinfo import ZoneInfo
+from tempfile import NamedTemporaryFile
 from datetime import datetime, timedelta, timezone
 
-TZ_CN = timezone(timedelta(hours=8))
+TZ_CN = ZoneInfo("Asia/Shanghai")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data", "events.json")
@@ -71,6 +74,50 @@ def fold(line):
     return "\r\n ".join(result)
 
 
+def validate_events(events):
+    """拒绝缺少必要字段、重复UID、无效时间和已知时区换算错误。"""
+    keys = set()
+    for ev in events:
+        key = ev.get("key")
+        if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", key):
+            raise ValueError(f"无效事件 key: {key!r}")
+        if key in keys:
+            raise ValueError(f"重复事件 key: {key}")
+        keys.add(key)
+        for field in ("title", "category", "date", "source", "impact"):
+            if not ev.get(field):
+                raise ValueError(f"{key}: 缺少 {field}")
+        if ev["category"] not in CAT_PREFIX:
+            raise ValueError(f"{key}: 未知类别")
+        start_date = datetime.strptime(ev["date"], "%Y-%m-%d")
+        allday = ev.get("allday", False) or "time" not in ev
+        if allday:
+            if ev.get("end_date") and datetime.strptime(ev["end_date"], "%Y-%m-%d") <= start_date:
+                raise ValueError(f"{key}: 全天事件结束日期必须晚于开始日期")
+        else:
+            start = datetime.strptime(f"{ev['date']} {ev['time']}", "%Y-%m-%d %H:%M")
+            if int(ev.get("duration_min", 30)) <= 0:
+                raise ValueError(f"{key}: 无效时长")
+            if ev.get("source_datetime") or ev.get("source_timezone"):
+                source = datetime.fromisoformat(ev["source_datetime"])
+                if source.tzinfo is not None:
+                    raise ValueError(f"{key}: source_datetime 必须为来源当地时间，不带偏移")
+                beijing = source.replace(tzinfo=ZoneInfo(ev["source_timezone"])).astimezone(TZ_CN)
+                if beijing.replace(tzinfo=None) != start:
+                    raise ValueError(f"{key}: 时区换算不一致，应为 {beijing:%Y-%m-%d %H:%M}")
+        if ev.get("date_certainty") not in (None, "confirmed", "estimated"):
+            raise ValueError(f"{key}: 无效 date_certainty")
+        if ev.get("date_certainty") == "confirmed" and not str(ev.get("source_url", "")).startswith("https://"):
+            raise ValueError(f"{key}: 确认事件须有 HTTPS 来源链接")
+
+
+def is_estimated(ev):
+    if ev.get("date_certainty"):
+        return ev["date_certainty"] == "estimated"
+    text = " ".join(str(ev.get(k, "")) for k in ("title", "source", "desc"))
+    return any(marker in text for marker in ("预计", "尚未发布", "尚未官宣", "未公告", "待公告", "推算"))
+
+
 def build_event(ev):
     """把单个事件转为 VEVENT 行列表"""
     key = ev["key"]
@@ -80,7 +127,7 @@ def build_event(ev):
     lines = ["BEGIN:VEVENT"]
     # UID 稳定：key + 域名
     lines.append(f"UID:{key}@investment-calendar")
-    lines.append(f"DTSTAMP:{datetime.now(TZ_CN).strftime('%Y%m%dT%H%M%S')}Z")
+    lines.append(f"DTSTAMP:{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')}Z")
 
     if allday:
         start = datetime.strptime(date_str, "%Y-%m-%d")
@@ -105,7 +152,10 @@ def build_event(ev):
 
     cat = ev.get("category", "")
     prefix = CAT_PREFIX.get(cat, "")
-    lines.append(fold(f"SUMMARY:{esc(prefix + ev['title'])}"))
+    title = ev['title']
+    if is_estimated(ev) and '预计' not in title:
+        title = '【预计】' + title
+    lines.append(fold(f"SUMMARY:{esc(prefix + title)}"))
     lines.append(f"CATEGORIES:{esc(cat)}")
 
     # 描述 = 说明 + 影响板块 + 来源
@@ -119,7 +169,11 @@ def build_event(ev):
     if desc_parts:
         lines.append(fold(f"DESCRIPTION:{esc(chr(10).join(desc_parts))}"))
 
-    lines.append("TRANSP:OPAQUE")
+    if ev.get("source_url"):
+        lines.append(fold(f"URL:{ev['source_url']}"))
+    if is_estimated(ev):
+        lines.append("STATUS:TENTATIVE")
+    lines.append("TRANSP:TRANSPARENT")
 
     # 可选提醒：提前 N 分钟
     alarm = ev.get("alarm_min")
@@ -144,6 +198,7 @@ def main():
 
     cal = data.get("calendar", {})
     events = data.get("events", [])
+    validate_events(events)
 
     def sort_key(e):
         return (e.get("date", ""), e.get("time", "00:00"), e.get("key", ""))
@@ -176,8 +231,12 @@ def main():
 
     lines.append("END:VCALENDAR")
 
-    with open(OUT_FILE, "w", encoding="utf-8", newline="") as f:
-        f.write("\r\n".join(lines) + "\r\n")
+    payload = "\r\n".join(lines) + "\r\n"
+    # 不在校验通过前覆盖订阅源；文件生成后原子替换。
+    with NamedTemporaryFile(mode="w", encoding="utf-8", newline="", dir=BASE_DIR, prefix=".calendar-", delete=False) as f:
+        tmp = f.name
+        f.write(payload)
+    os.replace(tmp, OUT_FILE)
 
     cats = {}
     for e in events:
